@@ -421,21 +421,6 @@ p:"A P-521 NUMS point. The proof format isn't settled.",on:[0],k:[5,11],o:[
 ["Proof format: UTXO spend, OP_RETURN, coinbase, or signature proof","A UTXO spend reuses existing validation; AJ's signature proof also catches non-cooperative attackers.","Every format depends on miners including the proof.","Wuille; Sjors Provoost (prototype); AJ Towns"]]}
 ];
 const T={
-B:[{d:3,t:"Signature scheme",q:"Which signature family?",x:"Decisions 3 and 4 nest: statefulness only arises for hash-based schemes, and differs by scheme.",k:[
- {t:"Hash-based",on:1,n:"Security rests on SHA-256",g:[{d:3,q:"Which hash-based scheme?",k:[
-  {t:"SHRINCS",on:1,n:"48 B keys; 548–5,777 B signatures",g:[{d:4,q:"Statefulness",k:[{t:"Stateless only",n:"Seed restores everything; up to 5,777 B"},{t:"Stateful + stateless fallback",on:1,n:"Down to 548 B; wallet tracks used slots"}]}]},
-  {t:"SLH-DSA (FIPS 205)",n:"Standardized; stateless; about 7.9 KB"}]}]},
- {t:"Lattice-based",n:"Smaller and faster; newer maths",g:[{d:3,q:"Which lattice scheme?",k:[{t:"ML-DSA-44",n:"About 2.4 KB"},{t:"Falcon-512",n:"About 0.7 KB"}]}]},
- {t:"Several families",n:"Algorithm agility; more code to review"}]},
- {d:5,t:"Classical curves and hybrids",q:"Keep a classical curve alongside?",x:"Which curve and how hybrids are expressed are separate questions under the same branch.",k:[
- {t:"No, PQ only",n:"Simplest; loses small signatures and HD derivation now"},
- {t:"Yes",on:1,g:[
-  {d:5,q:"Which curve(s)?",k:[
-   {t:"P-521",on:1,g:[{d:5,q:"How can it be used?",k:[{t:"Standalone leaf",on:1,n:"ECC leaf; can be disabled later"},{t:"Only in hybrids"}]}]},
-   {t:"secp256k1",on:1,g:[{d:5,q:"How can it be used?",k:[{t:"Standalone leaf",n:"Would need its own disable path"},{t:"Only in hybrids",on:1,n:"Added in the Dec 8 edit"}]}]},
-   {t:"Custom 512-bit curve",n:"Close to secp256k1; no HSM support"},
-   {t:"P-384",n:"Considered; rejected for complexity"}]},
-  {d:6,q:"How are hybrids expressed?",k:[{t:"Fixed leaf types in consensus",on:1},{t:"Composed in script"},{t:"No hybrids"}]}]}]}],
 C:[{d:7,t:"Delivery",q:"How do PQ signatures ship?",x:"Output shape and who composes spends are independent of each other once a new output type is chosen.",k:[
  {t:"PQ opcode in today's Tapscript",n:"Safe only once Taproot key spends are disabled"},
  {t:"New output type",on:1,g:[
