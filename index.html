@@ -420,25 +420,7 @@ p:"A P-521 NUMS point. The proof format isn't settled.",on:[0],k:[5,11],o:[
 ["A weaker canary curve (e.g. 192-bit)","Earlier warning.","Can't reuse libsecp256k1, and the gap to 256-bit may be small; better kept outside consensus.","waxwing and conduition; Wuille against"],
 ["Proof format: UTXO spend, OP_RETURN, coinbase, or signature proof","A UTXO spend reuses existing validation; AJ's signature proof also catches non-cooperative attackers.","Every format depends on miners including the proof.","Wuille; Sjors Provoost (prototype); AJ Towns"]]}
 ];
-const T={
-C:[{d:7,t:"Delivery",q:"How do PQ signatures ship?",x:"Output shape and who composes spends are independent of each other once a new output type is chosen.",k:[
- {t:"PQ opcode in today's Tapscript",n:"Safe only once Taproot key spends are disabled"},
- {t:"New output type",on:1,g:[
-  {d:8,q:"Output shape",k:[{t:"P2MR, no key path",on:1},{t:"P2TRv2, key path disabled later"}]},
-  {d:9,q:"Who composes spends?",k:[
-   {t:"Protocol: typed leaf versions",on:1,g:[{d:10,q:"Guarantee a PQ path?",k:[{t:"Wallet convention",on:1,n:"Consensus can't see unrevealed leaves"},{t:"No standalone EC spends",n:"Enforceable; every spend pays PQ size"}]}]},
-   {t:"Wallets: generic opcodes",n:"Minimal consensus change"}]}]},
- {t:"Both, in stages",n:"Output type first, opcodes in a later fork"}]}],
-D:[{d:11,t:"EC disabling",q:"Pre-commit to disabling EC paths?",x:"Which NUMS point and which proof format are separate questions under the tripwire.",k:[
- {t:"No",n:"The future community decides freely"},
- {t:"Yes",on:1,g:[
-  {d:11,q:"Mechanism",k:[
-   {t:"Tripwire",on:1,g:[
-    {d:12,q:"Which NUMS point?",k:[{t:"P-521",on:1},{t:"secp256k1"},{t:"Weaker canary curve",n:"Better kept outside consensus"}]},
-    {d:12,q:"Proof format (not settled)",k:[{t:"UTXO spend"},{t:"OP_RETURN with discrete log"},{t:"Coinbase plus relay"},{t:"Signature proof"}]}]},
-   {t:"Miner lockdown",n:"Hashrate signalling flips the switch"},
-   {t:"Both"}]}]}]}]
-};
+const T={};
 const H=["Option","Case for","Case against","If you choose this"];
 const E=[
 [1,0,5,"c","A bigger curve buys little against Shor, so P-521 adds less"],
