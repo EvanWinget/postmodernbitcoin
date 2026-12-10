@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bitcoin postmodern cryptography decisions</title>
-<meta name="claude:search" content="An educational explainer that breaks Bitcoin's proposed post-quantum cryptography upgrade into 13 in-scope decisions, with legacy coins, block space and packaging marked out of scope or fixed. An at-a-glance table lists each decision, the question it answers and the current proposal's answer. Below are a comparison of short-range and long-range quantum attacks and why precomputation matters, decision trees, option tables with the case for and against and knock-on effects, plus a timeline, glossary and sources.">
+<meta name="claude:search" content="An educational explainer that breaks Bitcoin's proposed post-quantum cryptography upgrade into 12 in-scope decisions, with legacy coins, block space and packaging marked out of scope or fixed. An at-a-glance table lists each decision, the question it answers and the current proposal's answer. Below are a comparison of short-range and long-range quantum attacks and why precomputation matters, decision trees, option tables with the case for and against and knock-on effects, plus a timeline, glossary and sources.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -56,9 +56,9 @@ a{color:inherit}
 <header class="top band" id="top">
  <div class="in">
   <h1>Bitcoin's postmodern cryptography upgrade decisions</h1>
-  <p class="lede">Nine Bitcoin Core contributors have pledged draft proposals by the end of January 2027, and ten contributors posted a first design on December 7, 2026. That design answers 13 separate questions at once. Here is each one and what the current proposal says. Each decision links to its options, the case for and against, and how it affects the others.</p>
+  <p class="lede">Nine Bitcoin Core contributors have pledged draft proposals by the end of January 2027, and ten contributors posted a first design on December 7, 2026. That design answers 12 separate questions at once. Here is each one and what the current proposal says. Each decision links to its options, the case for and against, and how it affects the others.</p>
   <div class="scroll"><table class="gl2" id="glance"><thead><tr><th>Decision</th><th>What it asks</th><th>Current proposal</th></tr></thead><tbody></tbody></table></div>
-  <p class="note2">A few choices reach further than they look: choosing no classical curve, or allowing EC signatures only alongside a PQ one, makes the whole disabling layer (11 to 13) moot, while choosing P2TRv2 makes it mandatory. Legacy coins, block space and packaging are <a href="#oos">out of scope or fixed</a>.</p>
+  <p class="note2">A few choices reach further than they look: choosing no classical curve, or allowing EC signatures only alongside a PQ one, makes the whole disabling layer (11 and 12) moot, while choosing P2TRv2 makes it mandatory. Legacy coins, block space and packaging are <a href="#oos">out of scope or fixed</a>.</p>
  </div>
 </header>
 
@@ -133,7 +133,7 @@ a{color:inherit}
    <tr><td data-l="">Coins at risk</td><td data-l="Long-range">About 1.72 million BTC in P2PK, plus roughly 4.5 to 4.9 million BTC in reused or otherwise exposed addresses (estimates vary)</td><td data-l="Short-range">Any coin spent from an elliptic-curve output once attacks are fast enough</td></tr>
    <tr><td data-l="">Likely first hardware</td><td data-l="Long-range">Slow-clock machines (neutral atoms, trapped ions) are expected to manage these first</td><td data-l="Short-range">Needs fast-clock machines (superconducting, photonic, silicon spin)</td></tr>
    <tr><td data-l="">What protects</td><td data-l="Long-range">Moving coins to outputs that keep keys hidden, such as P2MR with no key path</td><td data-l="Short-range">Only a post-quantum signature. Hiding the key doesn't help, because spending reveals it.</td></tr>
-   <tr><td data-l="">Where it shows up here</td><td data-l="Long-range"><a href="#d8">8 Output shape</a> for new coins; existing coins are <a href="#oos">out of scope</a></td><td data-l="Short-range"><a href="#d3">3 PQ scheme</a>, <a href="#d5">5 Curves</a> and the disabling decisions, <a href="#d11">11</a> to <a href="#d13">13</a></td></tr>
+   <tr><td data-l="">Where it shows up here</td><td data-l="Long-range"><a href="#d8">8 Output shape</a> for new coins; existing coins are <a href="#oos">out of scope</a></td><td data-l="Short-range"><a href="#d3">3 PQ scheme</a>, <a href="#d5">5 Curves</a> and the disabling decisions, <a href="#d11">11</a> and <a href="#d12">12</a></td></tr>
   </tbody></table></div>
   <div class="pre">
    <div>
@@ -255,6 +255,7 @@ footer p{max-width:75ch;margin:0 0 8px}
    <div><h3>Legacy coins</h3><span class="k">Out of scope</span><p>The current proposal takes no position on freezing, burning or rescuing coins in existing outputs, and a new output type protects only coins that move into it. That debate runs separately: BIP-361's phased sunset, BitMEX Research's canary, and zero-knowledge rescue ideas.</p></div>
    <div><h3>Block space</h3><span class="k">Out of scope</span><p>Witness weights and block size stay as they are. PQ spends simply take more space and cost more in fees: SHRINCS signatures run 548 to 5,777 bytes, against 64 for Schnorr.</p></div>
    <div><h3>Packaging</h3><span class="k">Fixed: one bundle</span><p>One soft fork carrying the signature scheme, its Script integration and the new output type, as the December 3 pledge describes. The activation method hasn't been discussed yet.</p></div>
+   <div><h3>What disabling switches off</h3><span class="k">Fixed: ECC-only leaves</span><p>If the Tripwire fires, only the ECC leaves stop working. Hybrid leaves keep working because their SHRINCS signature still protects them, so there's no real case for disabling them too.</p></div>
    <div><h3>Wallet features</h3><span class="k">Not a separate decision</span><p>Whether BIP32-style derivation, MuSig2 and HSM signing survive follows from the curve and statefulness choices. See <a href="#d5">decision 5</a> and <a href="#d4">decision 4</a>.</p></div>
   </div>
  </div>
@@ -342,7 +343,7 @@ const L={
  C:{n:"Delivery vehicle",c:"#5cc8ff",i:"How new signatures reach users, and how much policy lives in consensus."},
  D:{n:"Future EC disabling",c:"#a6e07a",i:"Whether the rules plan today for switching off elliptic-curve spending later, and how."}
 };
-const PS=["Quantum and classical","Ship opt-in now","SHRINCS","Stateful with stateless fallback","P-521; secp256k1 only in hybrids","Fixed leaf types","New output type","P2MR","Typed leaf versions","Wallet convention","Tripwire","P-521 NUMS point","ECC-only leaves"];
+const PS=["Quantum and classical","Ship opt-in now","SHRINCS","Stateful with stateless fallback","P-521; secp256k1 only in hybrids","Fixed leaf types","New output type","P2MR","Typed leaf versions","Wallet convention","Tripwire","P-521 NUMS point"];
 const D=[
 {l:"A",s:"Threat",q:"What threat are we defending against?",st:"picked",
 w:"Shor's algorithm breaks every elliptic curve, large or small. A classical or AI-assisted break of secp256k1 specifically is a different threat with different answers: a bigger curve fixes the second but not the first.",
@@ -417,12 +418,7 @@ p:"A P-521 NUMS point. The proof format isn't settled.",on:[0],k:[5,11],o:[
 ["P-521 NUMS point","Matches what gets disabled: only P-521 leaves.","May fire late; secp256k1 would likely fall first, with P-521 possibly soon after.","Wuille; current proposal"],
 ["secp256k1 NUMS point","Fires on the first real sign of trouble.","Would disable P-521 leaves based on evidence about a different curve.","adiabat"],
 ["A weaker canary curve (e.g. 192-bit)","Earlier warning.","Can't reuse libsecp256k1, and the gap to 256-bit may be small; better kept outside consensus.","waxwing and conduition; Wuille against"],
-["Proof format: UTXO spend, OP_RETURN, coinbase, or signature proof","A UTXO spend reuses existing validation; AJ's signature proof also catches non-cooperative attackers.","Every format depends on miners including the proof.","Wuille; Sjors Provoost (prototype); AJ Towns"]]},
-{l:"D",s:"Disable scope",q:"What does disabling switch off?",st:"picked",
-w:"Disabling can be narrow or broad, and hybrids make the line harder to draw.",
-p:"The P-521 leaf type (ECC leaves). PQC leaves keep working because they always require SHRINCS.",on:[0],k:[6,9,11],o:[
-["ECC-only leaves","Narrow; hybrids keep working because their PQ half still holds.","Leaves EC signatures inside hybrids as dead weight.","Current proposal"],
-["All EC use in the output type","A clean break: any EC signature makes the spend invalid, key paths included.","Breaks hybrids unless they're specially exempted as their own opcodes.","Wuille's June position"]]}
+["Proof format: UTXO spend, OP_RETURN, coinbase, or signature proof","A UTXO spend reuses existing validation; AJ's signature proof also catches non-cooperative attackers.","Every format depends on miners including the proof.","Wuille; Sjors Provoost (prototype); AJ Towns"]]}
 ];
 const T={
 B:[{d:3,t:"Signature scheme",q:"Which signature family?",x:"Decisions 3 and 4 nest: statefulness only arises for hash-based schemes, and differs by scheme.",k:[
@@ -448,7 +444,7 @@ C:[{d:7,t:"Delivery",q:"How do PQ signatures ship?",x:"Output shape and who comp
    {t:"Protocol: typed leaf versions",on:1,g:[{d:10,q:"Guarantee a PQ path?",k:[{t:"Wallet convention",on:1,n:"Consensus can't see unrevealed leaves"},{t:"No standalone EC spends",n:"Enforceable; every spend pays PQ size"}]}]},
    {t:"Wallets: generic opcodes",n:"Minimal consensus change"}]}]},
  {t:"Both, in stages",n:"Output type first, opcodes in a later fork"}]}],
-D:[{d:11,t:"EC disabling",q:"Pre-commit to disabling EC paths?",x:"Trigger design and disable scope are separate questions under the same branch.",k:[
+D:[{d:11,t:"EC disabling",q:"Pre-commit to disabling EC paths?",x:"Which NUMS point and which proof format are separate questions under the tripwire.",k:[
  {t:"No",n:"The future community decides freely"},
  {t:"Yes",on:1,g:[
   {d:11,q:"Mechanism",k:[
@@ -456,8 +452,7 @@ D:[{d:11,t:"EC disabling",q:"Pre-commit to disabling EC paths?",x:"Trigger desig
     {d:12,q:"Which NUMS point?",k:[{t:"P-521",on:1},{t:"secp256k1"},{t:"Weaker canary curve",n:"Better kept outside consensus"}]},
     {d:12,q:"Proof format (not settled)",k:[{t:"UTXO spend"},{t:"OP_RETURN with discrete log"},{t:"Coinbase plus relay"},{t:"Signature proof"}]}]},
    {t:"Miner lockdown",n:"Hashrate signalling flips the switch"},
-   {t:"Both"}]},
-  {d:13,q:"What gets switched off?",k:[{t:"ECC-only leaves",on:1},{t:"All EC use in the output type"}]}]}]}]
+   {t:"Both"}]}]}]}]
 };
 const H=["Option","Case for","Case against","If you choose this"];
 const E=[
@@ -471,27 +466,19 @@ const E=[
 [5,0,11,"m","Nothing elliptic-curve left to disable"],
 [5,1,11,"r","A standalone secp256k1 leaf needs its own disable path; hybrid-only avoids it"],
 [5,2,11,"r","Standalone P-521 leaves are what a disable plan targets"],
-[6,1,13,"c","Disable rules can name exact leaf types"],
-[6,2,13,"c","Disable rules must inspect what scripts contain"],
 [7,0,8,"m","No new output shape to choose"],
 [7,0,11,"r","Taproot key spends must eventually be disabled"],
 [7,1,8,"r","The new output's shape must be chosen"],
 [7,1,9,"r","Someone must decide who composes spends"],
 [8,0,11,"c","No key path to disable; only EC leaves remain"],
 [8,1,11,"r","The key path must be disabled later to be safe"],
-[9,0,13,"c","Disabling can target a whole leaf version"],
-[9,1,13,"c","Disabling must target opcodes inside scripts"],
 [9,1,6,"c","Hybrids become script compositions"],
 [10,0,11,"c","Disabling confiscates nothing only if wallets complied"],
 [10,1,11,"m","No standalone EC spend exists to disable"],
 [11,0,12,"m","No trigger to design"],
-[11,0,13,"m","Nothing is switched off by rule"],
 [11,1,12,"r","Needs a NUMS point and a proof format"],
 [11,2,12,"m","Hashrate signalling replaces a NUMS trigger"],
-[11,3,12,"r","The tripwire half still needs a trigger"],
-[12,0,13,"c","Natural scope is the P-521 leaves"],
-[12,1,13,"c","Would disable P-521 on evidence about another curve"],
-[13,1,6,"c","Hybrids need an explicit exemption"]
+[11,3,12,"r","The tripwire half still needs a trigger"]
 ];
 const TY={c:"Constrains",r:"Makes required",m:"Makes moot"};
 const SL={picked:"Current proposal",open:"Open",out:"Out of scope"};
