@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bitcoin postmodern cryptography decisions</title>
+<meta name="claude:search" content="An educational explainer that breaks Bitcoin's proposed post-quantum cryptography upgrade into 13 in-scope decisions, with legacy coins, block space and packaging marked out of scope or fixed. An at-a-glance table lists each decision, the question it answers and the current proposal's answer. Below are a comparison of short-range and long-range quantum attacks and why precomputation matters, decision trees, option tables with the case for and against and knock-on effects, plus a timeline, glossary and sources.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm reference document people link to
+   IDEA a dependency graph: each decision a node, each edge an option's knock-on effect
+   PICTURE the clickable graph of 17 decisions with typed edges (constrains, makes required, makes moot) beside a details panel
+   COLOUR deep green #00463c ground up top, white below, lime-white for required, coral for moot, one colour per layer
+   TYPE Inter Tight 700 + Inter
+   LAYOUT title across the top, graph and panel beneath; current proposal; layers with trees then cards; timeline last */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1614);--ink:light-dark(#10201d,#e4eee9);--mut:light-dark(#4d5f5a,#9fb3ad);--rule:light-dark(#cfdcd7,#2a3f39);--pan:light-dark(#f0f6f2,#12221e);--grn:#00463c;--on:light-dark(#00463c,#1f7a64);--lime:#e6f5c8;--coral:#ff6f59}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:14px}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.scroll{overflow-x:auto}
+.fx{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:0 7px;border-radius:99px;white-space:nowrap;border:1px solid transparent}
+.fx.c{background:var(--pan);border-color:var(--rule);color:var(--mut)}
+.fx.r{background:var(--on);color:#fff}
+.fx.m{background:light-dark(#ffe1db,#4a1b12);color:light-dark(#8a2412,#ffb4a6)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--grn);color:#fff}
+.top h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+.lede{max-width:72ch;margin:16px 0 26px;color:#d6e8e1;font-size:17px}
+.gl2{width:100%;border-collapse:collapse;font-size:15px;color:#e4f1ec}
+.gl2 th{color:#a9cfc2;border-bottom:1px solid #ffffff40;font-size:13px;text-align:left;padding:8px 10px}
+.gl2 td{border-bottom:1px solid #ffffff1f;padding:9px 10px;vertical-align:top}
+.gl2 td:first-child{font-weight:600;white-space:nowrap}
+.gl2 td:first-child a{color:#fff;text-decoration:none;display:inline-flex;gap:10px;align-items:center}
+.gl2 td:first-child a:hover{text-decoration:underline}
+.gl2 .nb{flex:none;width:26px;height:26px;border-radius:50%;border:4px solid var(--c);background:#fff;color:var(--grn);display:grid;place-items:center;font:700 11px Inter,sans-serif}
+.gl2 .cp{color:var(--lime);font-weight:500}
+.gl2 .who{color:#a9cfc2}
+.gl2 tr.grp td{padding:18px 10px 6px;border-bottom:1px solid #ffffff40;font:600 14px "Inter Tight",sans-serif;color:#fff}
+.gl2 tr.grp i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:8px}
+.note2{margin:18px 0 0;font-size:14px;color:#d6e8e1;max-width:80ch}
+.note2 a{color:#fff}
+@media(max-width:700px){.gl2 thead{display:none}.gl2 tr{display:grid;padding-block:10px;border-bottom:1px solid #ffffff1f}.gl2 td{border:0;padding:3px 0}.gl2 td:first-child{white-space:normal}.gl2 td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;color:#a9cfc2}.gl2 tr.grp{border-bottom:1px solid #ffffff40}.gl2 tr.grp td{border:0;padding:14px 0 6px}}
+</style>
+<header class="top band" id="top">
+ <div class="in">
+  <h1>Bitcoin's postmodern cryptography upgrade decisions</h1>
+  <p class="lede">Nine Bitcoin Core contributors have pledged draft proposals by the end of January 2027, and ten contributors posted a first design on December 7, 2026. That design answers 13 separate questions at once. Here is each one and what the current proposal says. Each decision links to its options, the case for and against, and how it affects the others.</p>
+  <div class="scroll"><table class="gl2" id="glance"><thead><tr><th>Decision</th><th>What it asks</th><th>Current proposal</th></tr></thead><tbody></tbody></table></div>
+  <p class="note2">A few choices reach further than they look: choosing no classical curve, or allowing EC signatures only alongside a PQ one, makes the whole disabling layer (11 to 13) moot, while choosing P2TRv2 makes it mandatory. Legacy coins, block space and packaging are <a href="#oos">out of scope or fixed</a>.</p>
+ </div>
+</header>
+
+<style>
+.nav{display:flex;gap:6px 18px;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);font-size:14px;white-space:nowrap}
+.nav a{flex:none;text-decoration:none;color:var(--mut);padding:6px 0}
+.nav a:hover{color:var(--ink);text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+</style>
+<nav class="nav scroll" aria-label="Sections">
+ <a href="#top">At a glance</a><a href="#design">Current proposal</a><a href="#attacks">Short vs long range</a><a href="#L-A">Threat model</a><a href="#L-B">Primitives</a><a href="#L-C">Delivery</a><a href="#L-D">EC disabling</a><a href="#oos">Out of scope</a><a href="#now">Timeline</a><a href="#glossary">Glossary</a><a href="#sources">Sources</a>
+</nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.sum p{max-width:62ch;margin:0 0 12px}
+.tree{display:grid;gap:12px}
+.node{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;background:var(--pan)}
+.root{text-align:center;background:var(--grn);color:#fff;border-color:var(--grn)}
+.root small{display:block;color:#cfe3dc}
+.kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.kids h3{font-size:17px;margin-bottom:8px}
+.kids ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.kids li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:7px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--rule);font-size:14px}
+.kids li span{min-width:auto;overflow-wrap:anywhere}
+.kids li span:last-child{color:var(--mut);white-space:nowrap}
+.ecc{border:2px dashed var(--coral)}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="design">
+ <div class="in two">
+  <div class="sum">
+   <h2>What's on the table now</h2>
+   <p>On December 3, Antoine Poinsot, Cory Fields, Greg Sanders, Jonas Nick, Matt Corallo, Michael Ford, Murch, Pieter Wuille and Tim Ruffing, signing as individuals, made post-quantum signatures their top priority. They committed to drafting a signature scheme, its Script integration and at least one new output type by January 31, 2027.</p>
+   <p>Four days later, ten contributors posted “Design for a Bitcoin cryptography upgrade” on Delving Bitcoin. It pairs SHRINCS, a hash-based scheme, with the P-521 curve in a P2MR-style output, plus a Tripwire that can later switch off the P-521-only leaves. It cites a recently claimed cryptanalysis advance against secp256k1 that the post doesn't detail. A December 8 edit added secp256k1, but only inside hybrids.</p>
+   <p>It's a high-level design, not a BIP, and it changes no consensus rules today. Freezing old coins, P-384 and lattice schemes like ML-DSA are left out on purpose.</p>
+  </div>
+  <div class="tree">
+   <div class="node root"><b>New SegWit output: Merkle root of Tapscript-like scripts</b><small>P2MR-style. No key path. One output can hold many leaves.</small></div>
+   <div class="kids">
+    <div class="node"><h3>PQC leaves (version 1)</h3><ul><li><span>SHRINCS</span><span>548–5,777 B</span></li><li><span>SHRINCS + P-521</span><span>hybrid</span></li><li><span>SHRINCS + P-521 + secp256k1</span><span>hybrid</span></li></ul></div>
+    <div class="node ecc"><h3>ECC leaves (version 2)</h3><ul><li><span>P-521</span><span>~132 B</span></li><li><span>P-521 + secp256k1</span><span>hybrid</span></li></ul><p class="note">Can be switched off later via the P-521 Tripwire.</p></div>
+   </div>
+   <p class="note">Hybrids need every listed signature to be valid, so they hold as long as any one scheme holds. Wallets are expected to always include a SHRINCS leaf so coins stay spendable if ECC leaves are disabled. Schnorr today is 64 bytes.</p>
+  </div>
+ </div>
+</section>
+
+<style>
+.atk h2{max-width:26ch}
+.atk .intro{max-width:72ch;margin:0 0 18px}
+.cmp th:not(:first-child){font:600 16px "Inter Tight",sans-serif;color:var(--ink)}
+.cmp td:first-child{width:12em;color:var(--mut);font-weight:600}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px);margin-top:clamp(28px,4vw,44px)}
+.pre h3{font-size:21px;margin-bottom:8px}
+.pre p{margin:0 0 10px;max-width:64ch}
+.fine{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table.cmp thead{display:none}table.cmp tr{display:block;padding-block:12px;border-bottom:1px solid var(--rule)}table.cmp td{display:block;border:0;padding:3px 0;width:auto}table.cmp td:first-child{color:var(--ink);font-size:16px;margin-bottom:2px}table.cmp td::before{display:none}table.cmp td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--mut)}}
+.bar{margin:14px 0 4px;display:grid;gap:8px;max-width:520px}
+.bar div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--on)}
+.bar b{text-align:right;font-weight:600;white-space:nowrap}
+</style>
+<section class="band atk" id="attacks">
+ <div class="in">
+  <h2>Short-range and long-range attacks need different defenses</h2>
+  <p class="intro">A quantum computer recovers a private key from a public key. What varies is how long the attacker has. Long-range attacks target keys that sit exposed on chain for days or years. Short-range attacks target keys revealed only when a coin is spent, and must finish before that spend confirms.</p>
+  <div class="scroll"><table class="cmp stack"><thead><tr><th></th><th>Long-range (at rest)</th><th>Short-range (on spend)</th></tr></thead><tbody>
+   <tr><td data-l="">What's exposed</td><td data-l="Long-range">Public keys already on chain: P2PK outputs, reused addresses, and every Taproot output key</td><td data-l="Short-range">Keys hidden behind a hash until the owner spends, which reveals them in the mempool</td></tr>
+   <tr><td data-l="">Attacker's window</td><td data-l="Long-range">Days to years</td><td data-l="Short-range">About one block, roughly 10 minutes on average</td></tr>
+   <tr><td data-l="">Coins at risk</td><td data-l="Long-range">About 1.72 million BTC in P2PK, plus roughly 4.5 to 4.9 million BTC in reused or otherwise exposed addresses (estimates vary)</td><td data-l="Short-range">Any coin spent from an elliptic-curve output once attacks are fast enough</td></tr>
+   <tr><td data-l="">Likely first hardware</td><td data-l="Long-range">Slow-clock machines (neutral atoms, trapped ions) are expected to manage these first</td><td data-l="Short-range">Needs fast-clock machines (superconducting, photonic, silicon spin)</td></tr>
+   <tr><td data-l="">What protects</td><td data-l="Long-range">Moving coins to outputs that keep keys hidden, such as P2MR with no key path</td><td data-l="Short-range">Only a post-quantum signature. Hiding the key doesn't help, because spending reveals it.</td></tr>
+   <tr><td data-l="">Where it shows up here</td><td data-l="Long-range"><a href="#d8">8 Output shape</a> for new coins; existing coins are <a href="#oos">out of scope</a></td><td data-l="Short-range"><a href="#d3">3 PQ scheme</a>, <a href="#d5">5 Curves</a> and the disabling decisions, <a href="#d11">11</a> to <a href="#d13">13</a></td></tr>
+  </tbody></table></div>
+  <div class="pre">
+   <div>
+    <h3>Precomputation makes each extra key cheap</h3>
+    <p>The first half of Shor's algorithm depends only on the curve's public parameters, which every key shares. An attacker can run it ahead of time and hold the machine in that “primed” state until a public key appears. Google Quantum AI's April 2026 estimate for secp256k1, a theoretical study of hardware that doesn't exist yet:</p>
+    <div class="bar" aria-label="Estimated minutes to recover one secp256k1 key">
+     <div><span>Unprimed</span><i style="width:100%"></i><b>18–23 min</b></div>
+     <div><span>Primed</span><i style="width:43%"></i><b>~9 min</b></div>
+     <div><span>Fleet of primed machines</span><i style="width:2%"></i><b>~21 s</b></div>
+    </div>
+    <p class="fine">Under idealized, attacker-friendly assumptions, the primed figure gives a short-range attack on Bitcoin a bit under a 41% chance of beating the next block. A December 8 follow-up from some of the same authors spreads the work across a fleet of primed machines, cutting recovery to about 21 seconds and success to about 96%.</p>
+    <p>The same shape exists classically: generic discrete-log algorithms can trade a very large one-time precomputation for faster individual solves. At 256 bits both halves are still far out of reach. The concern is that a new weakness could shrink the one-time cost. Either way, once that cost is paid, recovering each further key costs comparatively little.</p>
+   </div>
+   <div>
+    <h3>Why that matters for the Tripwire</h3>
+    <p>If breaking elliptic curves comes down to a large one-time cost, the failure won't be gradual. The day that cost is paid, long-range coins become cheap to sweep in bulk, and short-range theft of ordinary spends becomes realistic. Elliptic-curve leaves would then be unsafe for everyone at once, which argues for agreeing in advance to switch them off in one step rather than debating it mid-crisis.</p>
+    <p>The NUMS point is just another key, so to a primed attacker, signing for it costs about the same as stealing any single coin. A benign breaker could therefore trip the wire as proof of capability for little extra cost, and the switch-off would follow in the next block.</p>
+    <p class="fine">Pieter Wuille and Antoine Poinsot describe the Tripwire as setting expectations rather than providing security. It fires only if someone with the capability chooses to reveal it, and it isn't expected to trigger. Precomputation doesn't appear in the Dec 7 thread itself; it's included here because it explains why a sudden, all-at-once failure is plausible.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.alt{background:var(--pan)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--rule)}
+td{vertical-align:top;padding:10px;border-bottom:1px solid var(--rule)}
+td:first-child{font-weight:600}
+.rel{white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;font-size:13px;color:var(--mut)}.rel{white-space:normal}}
+</style>
+
+<style>
+.layer{margin-top:clamp(36px,5vw,64px)}
+.lh{display:flex;align-items:center;gap:12px}
+.lh i{flex:none;width:22px;height:22px;border-radius:50%;border:5px solid var(--c);background:var(--bg)}
+.lint{max-width:70ch;color:var(--mut);margin:0 0 6px}
+.dt{margin:22px 0 8px;padding:clamp(16px,2.4vw,28px);border:1px solid var(--rule);border-radius:12px;background:var(--pan)}
+.dthd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;align-items:baseline;margin-bottom:16px}
+.dthd h3{font-size:20px}
+.dthd p{margin:0;font-size:14px;color:var(--mut)}
+.dq{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:8px;background:var(--bg);border:2px solid var(--c);font:600 16px "Inter Tight",sans-serif;text-decoration:none;color:var(--ink)}
+.br{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;margin:18px 0 0 18px;padding-top:18px;border-top:2px solid var(--rule)}
+.br{position:relative}
+.br::after{content:"";position:absolute;left:0;top:-20px;height:20px;border-left:2px solid var(--rule)}
+.col{position:relative}
+.col::before{content:"";position:absolute;left:18px;top:-20px;height:20px;border-left:2px solid var(--rule)}
+.col.on::before{border-color:var(--on)}
+.nd{display:inline-block;padding:5px 11px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);font-size:14px;line-height:1.3;font-weight:500}
+.nd small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+.on>.nd{background:var(--on);border-color:var(--on);color:#fff}
+.on>.nd small{color:#d6ebe3}
+.gq{margin:12px 0 0 20px;font-size:13px;font-weight:600}
+.gq a{color:var(--mut);text-decoration:none}
+.gq a:hover{color:var(--ink);text-decoration:underline}
+ul.v{list-style:none;margin:2px 0 0 12px;padding:0}
+ul.v li{position:relative;padding:6px 0 0 22px}
+ul.v li::before{content:"";position:absolute;left:0;top:0;height:100%;border-left:2px solid var(--rule)}
+ul.v li:last-child::before{height:22px}
+ul.v li::after{content:"";position:absolute;left:0;top:22px;width:18px;border-top:2px solid var(--rule)}
+ul.v li.on::after{border-color:var(--on)}
+.dec{padding:26px 0;border-top:1px solid var(--rule)}
+.dt+.dec,.lint+.dec{margin-top:10px}
+.dh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:10px}
+.num{flex:none;width:34px;height:34px;border-radius:50%;border:5px solid var(--c);display:grid;place-items:center;font:700 13px Inter,sans-serif}
+.dh h3{font-size:clamp(21px,2.3vw,26px);flex:1 1 20ch}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--lime);color:var(--grn)}
+.tag.open{background:var(--coral);color:#2b0a04}
+.tag.out{background:transparent;color:var(--ink);border:1px dashed var(--mut)}
+.why{max-width:72ch;margin:0 0 8px}
+.pick{max-width:72ch;margin:0 0 14px;padding:10px 14px;background:var(--pan);border-radius:8px}
+tr.on td:first-child::after{content:"Current proposal";display:block;width:max-content;margin-top:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--on);color:#fff}
+.lk{font-size:14px;color:var(--mut);margin:12px 0 0}
+.lk a{display:inline-block;margin:2px 4px;padding:2px 9px;border:1px solid var(--rule);border-radius:99px;text-decoration:none;color:var(--ink)}
+.lk a:hover{border-color:var(--ink)}
+@media(max-width:600px){.stack tr.on td:first-child::after{grid-column:2;margin-top:0}.br{margin-left:8px}.gq{margin-left:12px}}
+</style>
+<style>
+td ul.ef{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-weight:400;font-size:14px;line-height:1.45}
+td .none{color:var(--mut);font-weight:400}
+.sb{margin:14px 0 0;font-size:14px}
+.sb b{display:block;margin-bottom:6px}
+.sb ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;color:var(--mut)}
+.sb ul a{color:var(--ink)}
+th:last-child{min-width:15em}
+</style>
+<main class="band" style="padding-top:clamp(20px,3vw,40px)">
+ <div class="in" id="decs"></div>
+</main>
+
+<style>
+.tl{list-style:none;margin:0;padding:0;max-width:900px}
+.tl li{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:14px;padding:10px 0;border-top:1px solid var(--rule)}
+.tl time{font:600 15px "Inter Tight",sans-serif;white-space:nowrap}
+.tl .fut time{color:var(--coral)}
+@media(max-width:440px){.tl li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 36px;margin:0}
+.gl div{padding:10px 0;border-top:1px solid var(--rule)}
+.gl dt{font-weight:600}
+.gl dd{margin:2px 0 0;color:var(--mut);font-size:15px}
+.src{columns:2 340px;column-gap:36px;padding-left:18px;font-size:15px}
+.src li{break-inside:avoid;margin-bottom:8px}
+footer{background:var(--grn);color:#d6e8e1;font-size:14px}
+footer p{max-width:75ch;margin:0 0 8px}
+</style>
+<style>
+.og{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:8px}
+.og div{border:1px dashed var(--mut);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.og h3{font-size:19px;margin-bottom:4px}
+.og .k{display:inline-block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:8px}
+.og p{margin:0;font-size:15px}
+</style>
+<section class="band alt" id="oos">
+ <div class="in">
+  <h2>Out of scope, or already fixed</h2>
+  <p style="max-width:70ch;margin:0 0 10px">To keep the focus on what this soft fork actually decides, the page treats these as settled.</p>
+  <div class="og">
+   <div><h3>Legacy coins</h3><span class="k">Out of scope</span><p>The current proposal takes no position on freezing, burning or rescuing coins in existing outputs, and a new output type protects only coins that move into it. That debate runs separately: BIP-361's phased sunset, BitMEX Research's canary, and zero-knowledge rescue ideas.</p></div>
+   <div><h3>Block space</h3><span class="k">Out of scope</span><p>Witness weights and block size stay as they are. PQ spends simply take more space and cost more in fees: SHRINCS signatures run 548 to 5,777 bytes, against 64 for Schnorr.</p></div>
+   <div><h3>Packaging</h3><span class="k">Fixed: one bundle</span><p>One soft fork carrying the signature scheme, its Script integration and the new output type, as the December 3 pledge describes. The activation method hasn't been discussed yet.</p></div>
+   <div><h3>Wallet features</h3><span class="k">Not a separate decision</span><p>Whether BIP32-style derivation, MuSig2 and HSM signing survive follows from the curve and statefulness choices. See <a href="#d5">decision 5</a> and <a href="#d4">decision 4</a>.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="now">
+ <div class="in">
+  <h2>How we got here</h2>
+  <ol class="tl">
+    <li><time>Feb 11, 2026</time><span>BIP-360 merged into the BIP repository. It defines Pay-to-Merkle-Root (P2MR), a Taproot-like output with the key path removed. Merging is not endorsement.</span></li>
+    <li><time>Apr 9, 2026</time><span>Antoine Poinsot argues for a new PQ output type instead of a Tapscript opcode that relies on later disabling Taproot key spends.</span></li>
+    <li><time>Apr 15, 2026</time><span>BIP-361 merged: a phased sunset of legacy signatures. BitMEX Research answers with a reactive “canary” alternative the next day.</span></li>
+    <li><time>Jun 25, 2026</time><span>Pieter Wuille proposes a NUMS-point Tripwire and a Miner Lockdown for disabling EC spending in new output types.</span></li>
+    <li><time>Dec 3, 2026</time><span>Joint statement on Delving Bitcoin by Antoine Poinsot, Cory Fields, Greg Sanders, Jonas Nick, Matt Corallo, Michael Ford, Murch, Pieter Wuille and Tim Ruffing, signed as individuals: post-quantum signatures are their top priority, with a scheme, its Script integration and at least one output type to be drafted.</span></li>
+    <li><time>Dec 7, 2026</time><span>“Design for a Bitcoin cryptography upgrade” posted by ten contributors: SHRINCS plus P-521 in a P2MR-style output, with a Tripwire. It cites a recently claimed cryptanalysis advance against secp256k1 that the post doesn't detail.</span></li>
+    <li><time>Dec 8, 2026</time><span>Edit adds secp256k1, but only inside hybrid leaves, after pushback that leaving it out was surprising.</span></li>
+    <li class="fut"><time>Jan 31, 2027</time><span>Target date for draft BIPs with code. Activation would still need review, implementation and a soft fork with broad support.</span></li>
+   </ol>
+ </div>
+</section>
+
+<section class="band alt" id="glossary">
+ <div class="in">
+  <h2>Glossary</h2>
+  <dl class="gl">
+   <div><dt>CRQC</dt><dd>Cryptographically relevant quantum computer: one large and reliable enough to run Shor's algorithm against real keys.</dd></div>
+   <div><dt>Shor's algorithm</dt><dd>Quantum algorithm that solves the elliptic-curve discrete log problem (ECDLP), recovering a private key from a public key. It breaks every elliptic curve, not just secp256k1.</dd></div>
+   <div><dt>Long-range attack</dt><dd>Recovering a private key from a public key that has been visible on chain for a long time, such as P2PK or a reused address. Also called an at-rest attack.</dd></div>
+   <div><dt>Short-range attack</dt><dd>Recovering a key in the minutes between a spend being broadcast and confirmed, then racing to get a competing transaction mined. Also called an on-spend attack.</dd></div>
+   <div><dt>Priming</dt><dd>Running the key-independent first half of Shor's algorithm in advance, so only the second half remains once a public key appears.</dd></div>
+   <div><dt>Key path / script path</dt><dd>Taproot's two ways to spend: a single signature for the tweaked output key, or revealing one script from a Merkle tree.</dd></div>
+   <div><dt>P2MR</dt><dd>Pay-to-Merkle-Root (BIP-360): Taproot's script tree with no key path, so no public key sits on chain until spend.</dd></div>
+   <div><dt>P2TRv2</dt><dd>A new Taproot version identical to today's, with the stated expectation that a later fork disables its key path.</dd></div>
+   <div><dt>SHRINCS</dt><dd>“Shrunken SPHINCS”: a hash-based signature scheme built only on SHA-256, with a compact stateful mode and a stateless fallback.</dd></div>
+   <div><dt>SLH-DSA / ML-DSA</dt><dd>NIST's standardized hash-based (FIPS 205) and lattice-based (FIPS 204) signature schemes.</dd></div>
+   <div><dt>Stateful signature</dt><dd>A scheme where the signer must remember which one-time keys it has used; reusing one can enable forgery.</dd></div>
+   <div><dt>Hybrid signature</dt><dd>A spend that requires valid signatures under two or more schemes, so it survives unless all of them break.</dd></div>
+   <div><dt>NUMS point</dt><dd>“Nothing up my sleeve”: a curve point derived from a hash, so nobody knows its private key. Producing a signature for it proves the curve is broken.</dd></div>
+   <div><dt>Tripwire</dt><dd>Consensus rule that disables EC spending paths once someone proves they can sign for a fixed NUMS point.</dd></div>
+   <div><dt>Miner lockdown</dt><dd>A disabling rule that miners can activate by hashrate signalling, separate from the rest of the soft fork.</dd></div>
+   <div><dt>Canary</dt><dd>A bounty address whose theft signals a working CRQC. Inside consensus it can trigger rules; outside, it's only a warning.</dd></div>
+   <div><dt>Sunset</dt><dd>A scheduled end to legacy signature spends, after which unmigrated coins are frozen unless a rescue path exists.</dd></div>
+  </dl>
+ </div>
+</section>
+
+<section class="band" id="sources">
+ <div class="in">
+  <h2>Sources</h2>
+  <ol class="src">
+   <li><a href="https://arxiv.org/abs/2603.28846">Securing elliptic curve cryptocurrencies against quantum vulnerabilities</a> (Babbush, Gidney, Boneh et al., Google Quantum AI, Apr 2026)</li>
+   <li><a href="https://arxiv.org/abs/2612.13694">Primed fleet follow-up on secp256k1 on-spend timing</a> (Khattar, Zalcman, Ekerå, Babbush, Gidney, Dec 8, 2026)</li>
+   <li><a href="https://hrf.org/latest/the-quantum-threat-to-bitcoin">The quantum threat to Bitcoin</a> (Human Rights Foundation)</li>
+   <li><a href="https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338">Design for a Bitcoin cryptography upgrade</a> (Delving Bitcoin, Dec 7, 2026, and replies)</li>
+   <li><a href="https://www.blockchainposts.com/en/blog/bitcoin-core-devs-joint-statement-post-quantum-january-2027">Coverage of the Dec 3 joint statement</a></li>
+   <li><a href="https://groups.google.com/d/msgid/bitcoindev/fd947d7c-86fd-407c-98aa-0a63b8be28fan%40googlegroups.com">Giving teeth to expected EC disabling: P2XX(-T)(-ML)</a> (Wuille, Jun 2026)</li>
+   <li><a href="https://groups.google.com/g/bitcoindev/c/JA3kDl8AmQg">In defense of a PQ output type</a> (Poinsot, Apr 2026)</li>
+   <li><a href="https://groups.google.com/g/bitcoindev/c/p8AVEmAtWdA">Aligning privacy incentives in P2MR</a> (conduition, Jun 2026)</li>
+   <li><a href="https://bitcoinmagazine.com/news/bitcoin-advances-toward-quantum-resistance">BIP-360 and P2MR merged</a> (Bitcoin Magazine)</li>
+   <li><a href="https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md">SHRINCS draft specification</a></li>
+   <li><a href="https://www.cryptotimes.io/2026/12/08/bitcoin-post-quantum-upgrade-draft-lands-shrincs-p-521-and-the-open-questions/">SHRINCS, P-521 and the open questions</a> (Crypto Times)</li>
+   <li><a href="https://groups.google.com/g/bitcoindev/c/7jkVS1K9WLo">Algorithm agility for Bitcoin</a> (Heilman)</li>
+   <li><a href="https://groups.google.com/g/bitcoindev/c/gOfL5ag_bDU">Hash-based signatures for Bitcoin's post-quantum future</a> (Kudinov and Nick)</li>
+   <li><a href="https://groups.google.com/g/bitcoindev/c/Zq8d4cpe_-k">Regtest prototype: P2MR plus PQ signature opcodes</a></li>
+   <li><a href="https://cointelegraph.com/news/bitcoin-devs-and-researchers-propose-freezing-quantum-vulnerable-coins-bip-361">BIP-361 legacy signature sunset</a> (Cointelegraph)</li>
+   <li><a href="https://mirror.b10c.me/bitcoin-bips/2146/">BIP-361 corrections on rescue protocols</a> (conduition)</li>
+   <li><a href="https://cryptonews.com/news/bitmex-canary-fund-bitcoin-quantum-security/">BitMEX Research canary fund</a> (Cryptonews)</li>
+   <li><a href="https://groups.google.com/g/bitcoindev/c/Q06piCEJhkI">Post-quantum BIP-86 recovery via zk-STARK</a> (Osuntokun)</li>
+  </ol>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="in">
+  <p>Compiled December 10, 2026 from public mailing-list and Delving Bitcoin discussions. The proposals are drafts and change often; check the sources for current text.</p>
+  <p>This page describes options and the arguments made for them. It doesn't endorse any of them. Signature sizes marked “about” or “~” are approximate.</p>
+ </div>
+</footer>
+
+<script>
+{
+const L={
+ A:{n:"Threat model",c:"#ff6f59",i:"What the upgrade protects against, and how urgently."},
+ B:{n:"Signature primitives",c:"#ffc93c",i:"The cryptography itself: which schemes, and in which combinations."},
+ C:{n:"Delivery vehicle",c:"#5cc8ff",i:"How new signatures reach users, and how much policy lives in consensus."},
+ D:{n:"Future EC disabling",c:"#a6e07a",i:"Whether the rules plan today for switching off elliptic-curve spending later, and how."}
+};
+const PS=["Quantum and classical","Ship opt-in now","SHRINCS","Stateful with stateless fallback","P-521; secp256k1 only in hybrids","Fixed leaf types","New output type","P2MR","Typed leaf versions","Wallet convention","Tripwire","P-521 NUMS point","ECC-only leaves"];
+const D=[
+{l:"A",s:"Threat",q:"What threat are we defending against?",st:"picked",
+w:"Shor's algorithm breaks every elliptic curve, large or small. A classical or AI-assisted break of secp256k1 specifically is a different threat with different answers: a bigger curve fixes the second but not the first.",
+p:"Both. The current proposal cites a recently claimed cryptanalysis advance against secp256k1 alongside quantum risk.",on:[2],k:[5,2],o:[
+["Quantum only (a CRQC running Shor)","Matches what NIST and most of industry plan for; keeps the change focused on PQ schemes.","Ignores a classical break of secp256k1, which the proposal's authors now treat as live.","Original BIP-360 framing"],
+["Classical or AI-assisted break of secp256k1","Justifies a larger curve as a near-term bridge with small signatures.","The claimed advance isn't described in the post; critics want independently verifiable evidence first.","Current proposal; Robin Linus asks for a ZK proof of the claim"],
+["Both","Hedges every elliptic-curve failure mode at once.","More moving parts: two new primitives, hybrids and disabling machinery.","Current proposal"],
+["Also SHA-256 risk","The chain, the Merkle tree and SHRINCS would all rest on one hash function.","No credible SHA-256 break is known; diversifying means adding lattice schemes.","Polyomino on Delving"]]},
+{l:"A",s:"Timing",q:"When should it ship?",st:"picked",
+w:"Opt-in signatures take years to reach wallets, exchanges and hardware signers. Waiting for proof of a break trades upgrade cost now against a rushed migration later.",
+p:"Ship opt-in. Draft BIPs with code targeted for the end of January 2027.",on:[0],k:[1,11,14],o:[
+["Ship opt-in now","Gives users years to migrate before any deadline.","Review and consensus risk on young primitives; SHRINCS's security proof is still pending.","Dec 3 joint statement"],
+["Specify and test, activate later","Code is ready if evidence arrives; mainnet unchanged meanwhile.","Adoption lag means late activation still leaves most coins exposed.","Common middle position"],
+["React only on evidence","Nothing changes until a break is shown, for example by a canary or tripwire.","Assumes a break is public and gradual; an attacker may stay quiet.","Close to the BitMEX canary logic, applied to freezes"]]},
+{l:"B",s:"PQ scheme",q:"Which post-quantum signature family?",st:"picked",
+w:"Every PQ scheme is far larger than a 64-byte Schnorr signature, and each rests on different assumptions.",
+p:"SHRINCS only (hash-based, built on SHA-256). ML-DSA and other schemes are deferred.",on:[0],k:[4,15],o:[
+["SHRINCS (hash-based)","Security rests only on SHA-256, which Bitcoin already trusts. 48-byte public keys; signatures 548 to 5,777 bytes.","New: its parameter set sits outside FIPS 205, the security proof is pending and the spec is a draft.","Current proposal; rijndael questions its maturity"],
+["SLH-DSA (FIPS 205)","Standardized and heavily analysed, with the same hash-only assumption.","About 7,856-byte signatures for SHA2-128s, and slow signing.","Heilman; Kudinov and Nick survey"],
+["Lattice (ML-DSA, Falcon)","Smaller and faster: about 2.4 KB (ML-DSA-44) or 0.7 KB (Falcon-512) signatures.","Newer maths; the proposal's authors worry today's lattice parameters may not hold up long-term.","Regtest opcode prototype on the list"],
+["Several schemes (algorithm agility)","If one breaks, coins under another survive.","More consensus code, more review, more wallet complexity.","Ethan Heilman"]]},
+{l:"B",s:"Statefulness",q:"Allow stateful signing?",st:"picked",
+w:"Hash-based signatures get much smaller if the signer tracks which one-time keys it has used. Reusing one can leak enough to forge.",
+p:"Both: a stateful compact mode, with a stateless fallback that always works.",on:[1],k:[3,16],o:[
+["Stateless only","A seed backup restores everything; there's no state to corrupt.","Every spend pays the large size, up to 5,777 bytes for SHRINCS.","rijndael asks whether HSMs can handle even this path today"],
+["Stateful compact plus stateless fallback","Common spends shrink to as little as 548 bytes; the fallback rescues a wallet that lost its state.","A seed alone can't restore which slots were used, and two devices restored from one seed can't both use compact mode safely.","Current proposal; weikengchen suggests one PQ leaf per device"]]},
+{l:"B",s:"Curves",q:"Which classical curves, if any, sit alongside?",st:"picked",
+w:"A classical curve keeps signatures small and features like BIP32 derivation, MuSig2 and HSM signing working while PQ schemes mature. Which of those features survive follows from this choice, and which curve makes sense depends on decision 1.",
+p:"P-521 as the bridge curve. Since the Dec 8 edit, secp256k1 appears only inside hybrids.",on:[2],k:[1,6,12,16],o:[
+["None (PQ only)","Simplest; nothing to disable later.","Every user loses small signatures and HD derivation right away.","cmd (P2MR plus SHRINCS only)"],
+["secp256k1","The most-audited curve in Bitcoin, supported by every wallet and signer; strictly additive.","If confidence in it is eroding, a standalone path may need disabling soon after launch.","jamesob, Specter1, rijndael"],
+["P-521","Largest standard prime-field curve; parameter origins look benign; broad HSM and smart-card support.","Not quantum-safe. Its 521-bit order complicates nonce derivation (biased P-521 nonces have leaked keys before), and BIP32 and MuSig2 need porting.","Current proposal; roasbeef on HSM support"],
+["A custom 512-bit curve","Stays close to secp256k1's design and avoids NIST curves.","No HSM support and no audit history.","benthecarman; roasbeef's Finney-512 idea"],
+["P-384","Standard and smaller than P-521.","Less margin; offering it as a second option was judged too complex.","Considered and rejected in the current proposal's thread"]]},
+{l:"B",s:"Hybrids",q:"How are hybrid signatures expressed?",st:"picked",
+w:"A hybrid needs two or more valid signatures, so it stays unforgeable as long as any one scheme holds.",
+p:"Fixed in consensus as leaf types: SHRINCS+P-521, SHRINCS+P-521+secp256k1 and P-521+secp256k1.",on:[1],k:[5,9,13],o:[
+["No hybrids","Less consensus code; SHRINCS alone is the long-term bet anyway.","No hedge if SHRINCS has a flaw.","conduition (left hybrids out of the SHRINCS work)"],
+["Consensus-defined combinations","A few named, audited shapes that are easy to reason about and to disable.","Every combination wallets want must be anticipated in the fork.","Current proposal; Specter1 asked for SHRINCS+secp256k1"],
+["Composed in script","Wallets build any mix from separate signature opcodes; no special cases.","Harder to write a clean disable rule; more ways to build something subtly wrong.","cmd on Delving"]]},
+{l:"C",s:"Vehicle",q:"New opcodes, a new output type, or both?",st:"picked",
+w:"A PQ opcode inside today's Taproot doesn't help by itself, because the key path is still an EC point a quantum computer can solve. A key-path-free output doesn't help by itself either: it still needs a PQ signature check.",
+p:"A new output type carrying new PQ signature checks.",on:[1],k:[8,9,17],o:[
+["PQ opcode in existing Tapscript","No new address type; keeps Taproot's anonymity set and Schnorr features like MuSig2, FROST and Taproot channels.","Only safe once Taproot key spends are disabled, which touches existing coins and pushes PQ users toward supporting a freeze.","The majority view on the list in early 2026, per Poinsot"],
+["New output type","Its security doesn't depend on invalidating spend paths on anyone else's outputs.","Smaller anonymity set; new wallet and address work everywhere.","Poinsot, In defense of a PQ output type"],
+["Both, in stages","Output type first (BIP-360's first step), signature opcodes in a later fork.","Two activation fights instead of one.","BIP-360 authors"]]},
+{l:"C",s:"Output shape",q:"P2MR or P2TRv2?",st:"picked",
+w:"Both are new output versions. The difference is whether a Taproot-style key path survives until a later fork removes it.",
+p:"P2MR-style. A P-521 key wouldn't fit SegWit's 40-byte witness program, and the design offers no standalone secp256k1 key.",on:[0],k:[7,11],o:[
+["P2MR (no key path)","Weaker assumptions; no internal key, so smaller witnesses once EC is gone; ownership isn't tied to any public-key system.","About 15% more expensive than P2TRv2 for a typical single-key spend today; loses Taproot's cheap private cooperative path, which invites script fingerprinting.","BIP-360 (Hunter Beast, Ethan Heilman); conduition"],
+["P2TRv2 (key path expected to be disabled)","Reuses Taproot tooling; keeps MuSig2, FROST and Taproot channels until they must go.","Locks wallets into EC code; safety depends on a future disabling fork actually happening.","Wuille's June thread; a P2Q variant on the list"]]},
+{l:"C",s:"Who composes",q:"Does the protocol fix the combinations, or do wallets compose them?",st:"picked",
+w:"This is the leave-it-to-developers question: how much spending policy is written into consensus versus left to wallet and protocol designers.",
+p:"The protocol fixes them, as PQC leaves (version 1) and ECC leaves (version 2).",on:[0],k:[6,10,13],o:[
+["Typed leaf versions","A small, listable set of spend types; disabling targets a whole leaf version.","Bakes policy into consensus; any new combination needs another fork.","Current proposal"],
+["Generic signature opcodes only","Minimal consensus change, an opt-in way to check PQ signatures and nothing else; wallets decide the rest.","Disabling must target opcodes inside arbitrary scripts; more room for wallet mistakes.","rijndael; cmd"]]},
+{l:"C",s:"Required PQ path",q:"Must every output include a PQ spending path?",st:"picked",
+w:"The promise that disabling P-521 confiscates nothing only holds if every output also has a SHRINCS path. Unrevealed leaves are hidden, so consensus can't check this.",
+p:"Wallet convention: wallets are expected to always include a SHRINCS leaf.",on:[0],k:[9,11,13],o:[
+["Wallet convention","No consensus cost; flexible.","Non-confiscation rests on every wallet behaving; a buggy wallet strands coins if ECC leaves are disabled.","Current proposal"],
+["No standalone EC spends","Enforceable: an EC signature only counts next to a PQ one, so there's nothing to switch off later.","Every spend pays PQ size; the small-signature bridge disappears.","Related to conduition's disabling rule in Wuille's thread"]]},
+{l:"D",s:"Disable plan",q:"Pre-commit today to disabling EC paths?",st:"picked",
+w:"Writing a future disable into the rules sets expectations, so nobody can later say they were promised EC spending would last.",
+p:"A Tripwire, scoped to P-521 leaves. Wuille says it isn't a security feature and isn't expected to trigger.",on:[1],k:[10,12,13],o:[
+["No pre-commitment","Simplest; the future community decides freely.","Users may treat EC paths as permanent and resist disabling later.","benthecarman (overcooked); calle (too close to confiscation)"],
+["Tripwire","Anyone able to sign for a fixed NUMS point disables EC paths automatically, with no miner or social coordination.","A malicious attacker won't trigger it; the flag transaction can be censored or reorged out.","Wuille (Jun 2026); current proposal; Antoine Riard on reorgs"],
+["Miner lockdown","Hashrate can trigger disabling faster than a full soft fork.","Gives miners major power; could fire falsely after large classical thefts; irreversible at the node level.","Sjors Provoost's idea; Wuille hesitant; Nagaev Boris"],
+["Both","Either path can fire.","Carries both sets of risks.","Wuille's P2XX-T-ML"]]},
+{l:"D",s:"Trigger",q:"What exactly trips the tripwire?",st:"picked",
+w:"Two sub-choices: which curve's NUMS point, and how the proof reaches the chain.",
+p:"A P-521 NUMS point. The proof format isn't settled.",on:[0],k:[5,11],o:[
+["P-521 NUMS point","Matches what gets disabled: only P-521 leaves.","May fire late; secp256k1 would likely fall first, with P-521 possibly soon after.","Wuille; current proposal"],
+["secp256k1 NUMS point","Fires on the first real sign of trouble.","Would disable P-521 leaves based on evidence about a different curve.","adiabat"],
+["A weaker canary curve (e.g. 192-bit)","Earlier warning.","Can't reuse libsecp256k1, and the gap to 256-bit may be small; better kept outside consensus.","waxwing and conduition; Wuille against"],
+["Proof format: UTXO spend, OP_RETURN, coinbase, or signature proof","A UTXO spend reuses existing validation; AJ's signature proof also catches non-cooperative attackers.","Every format depends on miners including the proof.","Wuille; Sjors Provoost (prototype); AJ Towns"]]},
+{l:"D",s:"Disable scope",q:"What does disabling switch off?",st:"picked",
+w:"Disabling can be narrow or broad, and hybrids make the line harder to draw.",
+p:"The P-521 leaf type (ECC leaves). PQC leaves keep working because they always require SHRINCS.",on:[0],k:[6,9,11],o:[
+["ECC-only leaves","Narrow; hybrids keep working because their PQ half still holds.","Leaves EC signatures inside hybrids as dead weight.","Current proposal"],
+["All EC use in the output type","A clean break: any EC signature makes the spend invalid, key paths included.","Breaks hybrids unless they're specially exempted as their own opcodes.","Wuille's June position"]]}
+];
+const T={
+B:[{d:3,t:"Signature scheme",q:"Which signature family?",x:"Decisions 3 and 4 nest: statefulness only arises for hash-based schemes, and differs by scheme.",k:[
+ {t:"Hash-based",on:1,n:"Security rests on SHA-256",g:[{d:3,q:"Which hash-based scheme?",k:[
+  {t:"SHRINCS",on:1,n:"48 B keys; 548–5,777 B signatures",g:[{d:4,q:"Statefulness",k:[{t:"Stateless only",n:"Seed restores everything; up to 5,777 B"},{t:"Stateful + stateless fallback",on:1,n:"Down to 548 B; wallet tracks used slots"}]}]},
+  {t:"SLH-DSA (FIPS 205)",n:"Standardized; stateless; about 7.9 KB"}]}]},
+ {t:"Lattice-based",n:"Smaller and faster; newer maths",g:[{d:3,q:"Which lattice scheme?",k:[{t:"ML-DSA-44",n:"About 2.4 KB"},{t:"Falcon-512",n:"About 0.7 KB"}]}]},
+ {t:"Several families",n:"Algorithm agility; more code to review"}]},
+ {d:5,t:"Classical curves and hybrids",q:"Keep a classical curve alongside?",x:"Which curve and how hybrids are expressed are separate questions under the same branch.",k:[
+ {t:"No, PQ only",n:"Simplest; loses small signatures and HD derivation now"},
+ {t:"Yes",on:1,g:[
+  {d:5,q:"Which curve(s)?",k:[
+   {t:"P-521",on:1,g:[{d:5,q:"How can it be used?",k:[{t:"Standalone leaf",on:1,n:"ECC leaf; can be disabled later"},{t:"Only in hybrids"}]}]},
+   {t:"secp256k1",on:1,g:[{d:5,q:"How can it be used?",k:[{t:"Standalone leaf",n:"Would need its own disable path"},{t:"Only in hybrids",on:1,n:"Added in the Dec 8 edit"}]}]},
+   {t:"Custom 512-bit curve",n:"Close to secp256k1; no HSM support"},
+   {t:"P-384",n:"Considered; rejected for complexity"}]},
+  {d:6,q:"How are hybrids expressed?",k:[{t:"Fixed leaf types in consensus",on:1},{t:"Composed in script"},{t:"No hybrids"}]}]}]}],
+C:[{d:7,t:"Delivery",q:"How do PQ signatures ship?",x:"Output shape and who composes spends are independent of each other once a new output type is chosen.",k:[
+ {t:"PQ opcode in today's Tapscript",n:"Safe only once Taproot key spends are disabled"},
+ {t:"New output type",on:1,g:[
+  {d:8,q:"Output shape",k:[{t:"P2MR, no key path",on:1},{t:"P2TRv2, key path disabled later"}]},
+  {d:9,q:"Who composes spends?",k:[
+   {t:"Protocol: typed leaf versions",on:1,g:[{d:10,q:"Guarantee a PQ path?",k:[{t:"Wallet convention",on:1,n:"Consensus can't see unrevealed leaves"},{t:"No standalone EC spends",n:"Enforceable; every spend pays PQ size"}]}]},
+   {t:"Wallets: generic opcodes",n:"Minimal consensus change"}]}]},
+ {t:"Both, in stages",n:"Output type first, opcodes in a later fork"}]}],
+D:[{d:11,t:"EC disabling",q:"Pre-commit to disabling EC paths?",x:"Trigger design and disable scope are separate questions under the same branch.",k:[
+ {t:"No",n:"The future community decides freely"},
+ {t:"Yes",on:1,g:[
+  {d:11,q:"Mechanism",k:[
+   {t:"Tripwire",on:1,g:[
+    {d:12,q:"Which NUMS point?",k:[{t:"P-521",on:1},{t:"secp256k1"},{t:"Weaker canary curve",n:"Better kept outside consensus"}]},
+    {d:12,q:"Proof format (not settled)",k:[{t:"UTXO spend"},{t:"OP_RETURN with discrete log"},{t:"Coinbase plus relay"},{t:"Signature proof"}]}]},
+   {t:"Miner lockdown",n:"Hashrate signalling flips the switch"},
+   {t:"Both"}]},
+  {d:13,q:"What gets switched off?",k:[{t:"ECC-only leaves",on:1},{t:"All EC use in the output type"}]}]}]}]
+};
+const H=["Option","Case for","Case against","If you choose this"];
+const E=[
+[1,0,5,"c","A bigger curve buys little against Shor, so P-521 adds less"],
+[1,1,5,"c","Favors a larger or different curve as a bridge"],
+[1,1,2,"c","A break that may be close argues for shipping now"],
+[3,0,4,"r","SHRINCS offers both compact stateful and stateless modes"],
+[3,1,4,"m","SLH-DSA is stateless by design"],
+[3,2,4,"m","Lattice schemes don't need signing state"],
+[5,0,6,"m","No classical curve to pair with SHRINCS"],
+[5,0,11,"m","Nothing elliptic-curve left to disable"],
+[5,1,11,"r","A standalone secp256k1 leaf needs its own disable path; hybrid-only avoids it"],
+[5,2,11,"r","Standalone P-521 leaves are what a disable plan targets"],
+[6,1,13,"c","Disable rules can name exact leaf types"],
+[6,2,13,"c","Disable rules must inspect what scripts contain"],
+[7,0,8,"m","No new output shape to choose"],
+[7,0,11,"r","Taproot key spends must eventually be disabled"],
+[7,1,8,"r","The new output's shape must be chosen"],
+[7,1,9,"r","Someone must decide who composes spends"],
+[8,0,11,"c","No key path to disable; only EC leaves remain"],
+[8,1,11,"r","The key path must be disabled later to be safe"],
+[9,0,13,"c","Disabling can target a whole leaf version"],
+[9,1,13,"c","Disabling must target opcodes inside scripts"],
+[9,1,6,"c","Hybrids become script compositions"],
+[10,0,11,"c","Disabling confiscates nothing only if wallets complied"],
+[10,1,11,"m","No standalone EC spend exists to disable"],
+[11,0,12,"m","No trigger to design"],
+[11,0,13,"m","Nothing is switched off by rule"],
+[11,1,12,"r","Needs a NUMS point and a proof format"],
+[11,2,12,"m","Hashrate signalling replaces a NUMS trigger"],
+[11,3,12,"r","The tripwire half still needs a trigger"],
+[12,0,13,"c","Natural scope is the P-521 leaves"],
+[12,1,13,"c","Would disable P-521 on evidence about another curve"],
+[13,1,6,"c","Hybrids need an explicit exemption"]
+];
+const TY={c:"Constrains",r:"Makes required",m:"Makes moot"};
+const SL={picked:"Current proposal",open:"Open",out:"Out of scope"};
+const c=k=>L[k].c;
+const nm=n=>`${n} ${D[n-1].s}`;
+const fxl=e=>`<li><span class="fx ${e[3]}">${TY[e[3]]}</span> <a href="#d${e[2]}">${nm(e[2])}</a>: ${e[4]}</li>`;
+const sbl=e=>`<li><a href="#d${e[0]}">${nm(e[0])}</a>, if ${D[e[0]-1].o[e[1]][0]}: <span class="fx ${e[3]}">${TY[e[3]]}</span> ${e[4]}</li>`;
+document.querySelector("#glance tbody").innerHTML=Object.keys(L).map(k=>`<tr class="grp" style="--c:${c(k)}"><td colspan="3"><i></i>${L[k].n}</td></tr>`+D.map((d,i)=>d.l!==k?"":`<tr style="--c:${c(k)}"><td data-l="Decision"><a href="#d${i+1}"><span class="nb">${i+1}</span>${d.s}</a></td><td data-l="What it asks">${d.q}</td><td data-l="Current proposal" class="cp">${PS[i]}</td></tr>`).join("")).join("");
+const sub=a=>`<ul class="v">${a.map(n=>`<li class="${n.on?"on":""}"><span class="nd">${n.t}${n.n?`<small>${n.n}</small>`:""}</span>${grp(n)}</li>`).join("")}</ul>`;
+const grp=n=>(n.g||[]).map(g=>`<div class="gq"><a href="#d${g.d}">${g.d} · ${g.q}</a></div>${sub(g.k)}`).join("");
+const tree=(t,k)=>`<div class="dt" style="--c:${c(k)}"><div class="dthd"><h3>Decision tree: ${t.t}</h3><p>Green marks the current proposal. ${t.x}</p></div><a class="dq" href="#d${t.d}">${t.d} · ${t.q}</a><div class="br">${t.k.map(n=>`<div class="col ${n.on?"on":""}"><span class="nd">${n.t}${n.n?`<small>${n.n}</small>`:""}</span>${grp(n)}</div>`).join("")}</div></div>`;
+const fxcell=(n,j)=>{const es=E.filter(e=>e[0]==n&&e[1]==j);return es.length?`<ul class="ef">${es.map(fxl).join("")}</ul>`:`<span class="none">No knock-on effects</span>`;};
+document.getElementById("decs").innerHTML=Object.keys(L).map(k=>`<section class="layer" id="L-${k}"><h2 class="lh" style="--c:${c(k)}"><i></i>${L[k].n}</h2><p class="lint">${L[k].i}</p>${(T[k]||[]).map(t=>tree(t,k)).join("")}${D.map((d,i)=>{if(d.l!==k)return"";const n=i+1,inc=E.filter(e=>e[2]==n);return `<article class="dec" id="d${n}"><div class="dh"><span class="num" style="--c:${c(k)}">${n}</span><h3>${d.q}</h3><span class="tag ${d.st==="picked"?"":d.st}">${SL[d.st]}</span></div><p class="why">${d.w}</p><p class="pick"><b>Current proposal:</b> ${d.p}</p><div class="scroll"><table class="stack"><thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${d.o.map((r,j)=>`<tr class="${d.on.includes(j)?"on":""}">${r.slice(0,3).map((x,m)=>`<td data-l="${H[m]}">${x}</td>`).join("")}<td data-l="${H[3]}">${fxcell(n,j)}</td></tr>`).join("")}</tbody></table></div><div class="sb"><b>Shaped by</b>${inc.length?`<ul>${inc.map(sbl).join("")}</ul>`:`<p class="none" style="margin:0">No other decision bears on this one.</p>`}</div></article>`;}).join("")}</section>`).join("");
+}
+</script>
+</body>
+</html>
