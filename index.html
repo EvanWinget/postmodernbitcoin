@@ -69,12 +69,12 @@ a{color:inherit}
 @media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
 </style>
 <nav class="nav scroll" aria-label="Sections">
- <a href="#top">At a glance</a><a href="#design">Current proposal</a><a href="#attacks">Short vs long range</a><a href="#L-A">Threat model</a><a href="#L-B">Primitives</a><a href="#L-C">Delivery</a><a href="#L-D">EC disabling</a><a href="#oos">Out of scope</a><a href="#now">Timeline</a><a href="#glossary">Glossary</a><a href="#sources">Sources</a>
+ <a href="#top">At a glance</a><a href="#L-A">Threat model</a><a href="#L-B">Primitives</a><a href="#L-C">Delivery</a><a href="#L-D">EC disabling</a><a href="#attacks">Short vs long range</a><a href="#oos">Out of scope</a><a href="#now">Timeline</a><a href="#glossary">Glossary</a><a href="#sources">Sources</a>
 </nav>
 
 <style>
-.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
-.sum p{max-width:62ch;margin:0 0 12px}
+.ofig{max-width:780px;margin:22px 0 10px;padding:clamp(16px,2.4vw,26px);border:1px solid var(--rule);border-radius:12px}
+.ofig>h3{font-size:20px;margin-bottom:12px}
 .tree{display:grid;gap:12px}
 .node{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;background:var(--pan)}
 .root{text-align:center;background:var(--grn);color:#fff;border-color:var(--grn)}
@@ -87,75 +87,17 @@ a{color:inherit}
 .kids li span:last-child{color:var(--mut);white-space:nowrap}
 .ecc{border:2px dashed var(--coral)}
 .note{font-size:14px;color:var(--mut);margin:8px 0 0}
-@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+
 </style>
-<section class="band" id="design">
- <div class="in two">
-  <div class="sum">
-   <h2>What's on the table now</h2>
-   <p>On December 3, Antoine Poinsot, Cory Fields, Greg Sanders, Jonas Nick, Matt Corallo, Michael Ford, Murch, Pieter Wuille and Tim Ruffing, signing as individuals, made post-quantum signatures their top priority. They committed to drafting a signature scheme, its Script integration and at least one new output type by January 31, 2027.</p>
-   <p>Four days later, ten contributors posted “Design for a Bitcoin cryptography upgrade” on Delving Bitcoin. It pairs SHRINCS, a hash-based scheme, with the P-521 curve in a P2MR-style output, plus a Tripwire that can later switch off the P-521-only leaves. It cites a recently claimed cryptanalysis advance against secp256k1 that the post doesn't detail. A December 8 edit added secp256k1, but only inside hybrids.</p>
-   <p>It's a high-level design, not a BIP, and it changes no consensus rules today. Freezing old coins, P-384 and lattice schemes like ML-DSA are left out on purpose.</p>
-  </div>
-  <div class="tree">
+<template id="outfig"><div class="ofig"><h3>What the proposed output looks like</h3><div class="tree">
    <div class="node root"><b>New SegWit output: Merkle root of Tapscript-like scripts</b><small>P2MR-style. No key path. One output can hold many leaves.</small></div>
    <div class="kids">
     <div class="node"><h3>PQC leaves (version 1)</h3><ul><li><span>SHRINCS</span><span>548–5,777 B</span></li><li><span>SHRINCS + P-521</span><span>hybrid</span></li><li><span>SHRINCS + P-521 + secp256k1</span><span>hybrid</span></li></ul></div>
     <div class="node ecc"><h3>ECC leaves (version 2)</h3><ul><li><span>P-521</span><span>~132 B</span></li><li><span>P-521 + secp256k1</span><span>hybrid</span></li></ul><p class="note">Can be switched off later via the P-521 Tripwire.</p></div>
    </div>
    <p class="note">Hybrids need every listed signature to be valid, so they hold as long as any one scheme holds. Wallets are expected to always include a SHRINCS leaf so coins stay spendable if ECC leaves are disabled. Schnorr today is 64 bytes.</p>
-  </div>
- </div>
-</section>
+  </div></div></template>
 
-<style>
-.atk h2{max-width:26ch}
-.atk .intro{max-width:72ch;margin:0 0 18px}
-.cmp th:not(:first-child){font:600 16px "Inter Tight",sans-serif;color:var(--ink)}
-.cmp td:first-child{width:12em;color:var(--mut);font-weight:600}
-.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px);margin-top:clamp(28px,4vw,44px)}
-.pre h3{font-size:21px;margin-bottom:8px}
-.pre p{margin:0 0 10px;max-width:64ch}
-.fine{font-size:14px;color:var(--mut)}
-@media(max-width:600px){table.cmp thead{display:none}table.cmp tr{display:block;padding-block:12px;border-bottom:1px solid var(--rule)}table.cmp td{display:block;border:0;padding:3px 0;width:auto}table.cmp td:first-child{color:var(--ink);font-size:16px;margin-bottom:2px}table.cmp td::before{display:none}table.cmp td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--mut)}}
-.bar{margin:14px 0 4px;display:grid;gap:8px;max-width:520px}
-.bar div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
-.bar i{display:block;height:14px;border-radius:3px;background:var(--on)}
-.bar b{text-align:right;font-weight:600;white-space:nowrap}
-</style>
-<section class="band atk" id="attacks">
- <div class="in">
-  <h2>Short-range and long-range attacks need different defenses</h2>
-  <p class="intro">A quantum computer recovers a private key from a public key. What varies is how long the attacker has. Long-range attacks target keys that sit exposed on chain for days or years. Short-range attacks target keys revealed only when a coin is spent, and must finish before that spend confirms.</p>
-  <div class="scroll"><table class="cmp stack"><thead><tr><th></th><th>Long-range (at rest)</th><th>Short-range (on spend)</th></tr></thead><tbody>
-   <tr><td data-l="">What's exposed</td><td data-l="Long-range">Public keys already on chain: P2PK outputs, reused addresses, and every Taproot output key</td><td data-l="Short-range">Keys hidden behind a hash until the owner spends, which reveals them in the mempool</td></tr>
-   <tr><td data-l="">Attacker's window</td><td data-l="Long-range">Days to years</td><td data-l="Short-range">About one block, roughly 10 minutes on average</td></tr>
-   <tr><td data-l="">Coins at risk</td><td data-l="Long-range">About 1.72 million BTC in P2PK, plus roughly 4.5 to 4.9 million BTC in reused or otherwise exposed addresses (estimates vary)</td><td data-l="Short-range">Any coin spent from an elliptic-curve output once attacks are fast enough</td></tr>
-   <tr><td data-l="">Likely first hardware</td><td data-l="Long-range">Slow-clock machines (neutral atoms, trapped ions) are expected to manage these first</td><td data-l="Short-range">Needs fast-clock machines (superconducting, photonic, silicon spin)</td></tr>
-   <tr><td data-l="">What protects</td><td data-l="Long-range">Moving coins to outputs that keep keys hidden, such as P2MR with no key path</td><td data-l="Short-range">Only a post-quantum signature. Hiding the key doesn't help, because spending reveals it.</td></tr>
-   <tr><td data-l="">Where it shows up here</td><td data-l="Long-range"><a href="#d8">8 Output shape</a> for new coins; existing coins are <a href="#oos">out of scope</a></td><td data-l="Short-range"><a href="#d3">3 PQ scheme</a>, <a href="#d5">5 Curves</a> and the disabling decisions, <a href="#d11">11</a> and <a href="#d12">12</a></td></tr>
-  </tbody></table></div>
-  <div class="pre">
-   <div>
-    <h3>Precomputation makes each extra key cheap</h3>
-    <p>The first half of Shor's algorithm depends only on the curve's public parameters, which every key shares. An attacker can run it ahead of time and hold the machine in that “primed” state until a public key appears. Google Quantum AI's April 2026 estimate for secp256k1, a theoretical study of hardware that doesn't exist yet:</p>
-    <div class="bar" aria-label="Estimated minutes to recover one secp256k1 key">
-     <div><span>Unprimed</span><i style="width:100%"></i><b>18–23 min</b></div>
-     <div><span>Primed</span><i style="width:43%"></i><b>~9 min</b></div>
-     <div><span>Fleet of primed machines</span><i style="width:2%"></i><b>~21 s</b></div>
-    </div>
-    <p class="fine">Under idealized, attacker-friendly assumptions, the primed figure gives a short-range attack on Bitcoin a bit under a 41% chance of beating the next block. A December 8 follow-up from some of the same authors spreads the work across a fleet of primed machines, cutting recovery to about 21 seconds and success to about 96%.</p>
-    <p>The same shape exists classically: generic discrete-log algorithms can trade a very large one-time precomputation for faster individual solves. At 256 bits both halves are still far out of reach. The concern is that a new weakness could shrink the one-time cost. Either way, once that cost is paid, recovering each further key costs comparatively little.</p>
-   </div>
-   <div>
-    <h3>Why that matters for the Tripwire</h3>
-    <p>If breaking elliptic curves comes down to a large one-time cost, the failure won't be gradual. The day that cost is paid, long-range coins become cheap to sweep in bulk, and short-range theft of ordinary spends becomes realistic. Elliptic-curve leaves would then be unsafe for everyone at once, which argues for agreeing in advance to switch them off in one step rather than debating it mid-crisis.</p>
-    <p>The NUMS point is just another key, so to a primed attacker, signing for it costs about the same as stealing any single coin. A benign breaker could therefore trip the wire as proof of capability for little extra cost, and the switch-off would follow in the next block.</p>
-    <p class="fine">Pieter Wuille and Antoine Poinsot describe the Tripwire as setting expectations rather than providing security. It fires only if someone with the capability chooses to reveal it, and it isn't expected to trigger. Precomputation doesn't appear in the Dec 7 thread itself; it's included here because it explains why a sudden, all-at-once failure is plausible.</p>
-   </div>
-  </div>
- </div>
-</section>
 
 <style>
 .alt{background:var(--pan)}
@@ -247,6 +189,55 @@ footer p{max-width:75ch;margin:0 0 8px}
 .og .k{display:inline-block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:8px}
 .og p{margin:0;font-size:15px}
 </style>
+<style>
+.atk h2{max-width:26ch}
+.atk .intro{max-width:72ch;margin:0 0 18px}
+.cmp th:not(:first-child){font:600 16px "Inter Tight",sans-serif;color:var(--ink)}
+.cmp td:first-child{width:12em;color:var(--mut);font-weight:600}
+.pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(20px,3vw,40px);margin-top:clamp(28px,4vw,44px)}
+.pre h3{font-size:21px;margin-bottom:8px}
+.pre p{margin:0 0 10px;max-width:64ch}
+.fine{font-size:14px;color:var(--mut)}
+@media(max-width:600px){table.cmp thead{display:none}table.cmp tr{display:block;padding-block:12px;border-bottom:1px solid var(--rule)}table.cmp td{display:block;border:0;padding:3px 0;width:auto}table.cmp td:first-child{color:var(--ink);font-size:16px;margin-bottom:2px}table.cmp td::before{display:none}table.cmp td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--mut)}}
+.bar{margin:14px 0 4px;display:grid;gap:8px;max-width:520px}
+.bar div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:3px;background:var(--on)}
+.bar b{text-align:right;font-weight:600;white-space:nowrap}
+</style>
+<section class="band atk" id="attacks">
+ <div class="in">
+  <h2>Background: short-range and long-range attacks need different defenses</h2>
+  <p class="intro">A quantum computer recovers a private key from a public key. What varies is how long the attacker has. Long-range attacks target keys that sit exposed on chain for days or years. Short-range attacks target keys revealed only when a coin is spent, and must finish before that spend confirms.</p>
+  <div class="scroll"><table class="cmp stack"><thead><tr><th></th><th>Long-range (at rest)</th><th>Short-range (on spend)</th></tr></thead><tbody>
+   <tr><td data-l="">What's exposed</td><td data-l="Long-range">Public keys already on chain: P2PK outputs, reused addresses, and every Taproot output key</td><td data-l="Short-range">Keys hidden behind a hash until the owner spends, which reveals them in the mempool</td></tr>
+   <tr><td data-l="">Attacker's window</td><td data-l="Long-range">Days to years</td><td data-l="Short-range">About one block, roughly 10 minutes on average</td></tr>
+   <tr><td data-l="">Coins at risk</td><td data-l="Long-range">About 1.72 million BTC in P2PK, plus roughly 4.5 to 4.9 million BTC in reused or otherwise exposed addresses (estimates vary)</td><td data-l="Short-range">Any coin spent from an elliptic-curve output once attacks are fast enough</td></tr>
+   <tr><td data-l="">Likely first hardware</td><td data-l="Long-range">Slow-clock machines (neutral atoms, trapped ions) are expected to manage these first</td><td data-l="Short-range">Needs fast-clock machines (superconducting, photonic, silicon spin)</td></tr>
+   <tr><td data-l="">What protects</td><td data-l="Long-range">Moving coins to outputs that keep keys hidden, such as P2MR with no key path</td><td data-l="Short-range">Only a post-quantum signature. Hiding the key doesn't help, because spending reveals it.</td></tr>
+   <tr><td data-l="">Where it shows up here</td><td data-l="Long-range"><a href="#d8">8 Output shape</a> for new coins; existing coins are <a href="#oos">out of scope</a></td><td data-l="Short-range"><a href="#d3">3 PQ scheme</a>, <a href="#d5">5 Curves</a> and the disabling decisions, <a href="#d11">11</a> and <a href="#d12">12</a></td></tr>
+  </tbody></table></div>
+  <div class="pre">
+   <div>
+    <h3>Precomputation makes each extra key cheap</h3>
+    <p>The first half of Shor's algorithm depends only on the curve's public parameters, which every key shares. An attacker can run it ahead of time and hold the machine in that “primed” state until a public key appears. Google Quantum AI's April 2026 estimate for secp256k1, a theoretical study of hardware that doesn't exist yet:</p>
+    <div class="bar" aria-label="Estimated minutes to recover one secp256k1 key">
+     <div><span>Unprimed</span><i style="width:100%"></i><b>18–23 min</b></div>
+     <div><span>Primed</span><i style="width:43%"></i><b>~9 min</b></div>
+     <div><span>Fleet of primed machines</span><i style="width:2%"></i><b>~21 s</b></div>
+    </div>
+    <p class="fine">Under idealized, attacker-friendly assumptions, the primed figure gives a short-range attack on Bitcoin a bit under a 41% chance of beating the next block. A December 8 follow-up from some of the same authors spreads the work across a fleet of primed machines, cutting recovery to about 21 seconds and success to about 96%.</p>
+    <p>The same shape exists classically: generic discrete-log algorithms can trade a very large one-time precomputation for faster individual solves. At 256 bits both halves are still far out of reach. The concern is that a new weakness could shrink the one-time cost. Either way, once that cost is paid, recovering each further key costs comparatively little.</p>
+   </div>
+   <div>
+    <h3>Why that matters for the Tripwire</h3>
+    <p>If breaking elliptic curves comes down to a large one-time cost, the failure won't be gradual. The day that cost is paid, long-range coins become cheap to sweep in bulk, and short-range theft of ordinary spends becomes realistic. Elliptic-curve leaves would then be unsafe for everyone at once, which argues for agreeing in advance to switch them off in one step rather than debating it mid-crisis.</p>
+    <p>The NUMS point is just another key, so to a primed attacker, signing for it costs about the same as stealing any single coin. A benign breaker could therefore trip the wire as proof of capability for little extra cost, and the switch-off would follow in the next block.</p>
+    <p class="fine">Pieter Wuille and Antoine Poinsot describe the Tripwire as setting expectations rather than providing security. It fires only if someone with the capability chooses to reveal it, and it isn't expected to trigger. Precomputation doesn't appear in the Dec 7 thread itself; it's included here because it explains why a sudden, all-at-once failure is plausible.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
 <section class="band alt" id="oos">
  <div class="in">
   <h2>Out of scope, or already fixed</h2>
@@ -346,7 +337,7 @@ const L={
 const PS=["Quantum and classical","Ship opt-in now","SHRINCS","Stateful with stateless fallback","P-521; secp256k1 only in hybrids","Fixed leaf types","New output type","P2MR","Typed leaf versions","Wallet convention","Tripwire","P-521 NUMS point"];
 const D=[
 {l:"A",s:"Threat",q:"What threat are we defending against?",st:"picked",
-w:"Shor's algorithm breaks every elliptic curve, large or small. A classical or AI-assisted break of secp256k1 specifically is a different threat with different answers: a bigger curve fixes the second but not the first.",
+w:"Shor's algorithm breaks every elliptic curve, large or small. A classical or AI-assisted break of secp256k1 specifically is a different threat with different answers: a bigger curve fixes the second but not the first. Background on how each kind of attack works is in <a href='#attacks'>short-range and long-range attacks</a>.",
 p:"Both. The current proposal cites a recently claimed cryptanalysis advance against secp256k1 alongside quantum risk.",on:[2],k:[5,2],o:[
 ["Quantum only (a CRQC running Shor)","Matches what NIST and most of industry plan for; keeps the change focused on PQ schemes.","Ignores a classical break of secp256k1, which the proposal's authors now treat as live.","Original BIP-360 framing"],
 ["Classical or AI-assisted break of secp256k1","Justifies a larger curve as a near-term bridge with small signatures.","The claimed advance isn't described in the post; critics want independently verifiable evidence first.","Current proposal; Robin Linus asks for a ZK proof of the claim"],
@@ -406,7 +397,7 @@ p:"Wallet convention: wallets are expected to always include a SHRINCS leaf.",on
 ["Wallet convention","No consensus cost; flexible.","Non-confiscation rests on every wallet behaving; a buggy wallet strands coins if ECC leaves are disabled.","Current proposal"],
 ["No standalone EC spends","Enforceable: an EC signature only counts next to a PQ one, so there's nothing to switch off later.","Every spend pays PQ size; the small-signature bridge disappears.","Related to conduition's disabling rule in Wuille's thread"]]},
 {l:"D",s:"Disable plan",q:"Pre-commit today to disabling EC paths?",st:"picked",
-w:"Writing a future disable into the rules sets expectations, so nobody can later say they were promised EC spending would last.",
+w:"Writing a future disable into the rules sets expectations, so nobody can later say they were promised EC spending would last. Why a break could arrive suddenly, all at once, is covered in <a href='#attacks'>short-range and long-range attacks</a>.",
 p:"A Tripwire, scoped to P-521 leaves. Wuille says it isn't a security feature and isn't expected to trigger.",on:[1],k:[10,12,13],o:[
 ["No pre-commitment","Simplest; the future community decides freely.","Users may treat EC paths as permanent and resist disabling later.","benthecarman (overcooked); calle (too close to confiscation)"],
 ["Tripwire","Anyone able to sign for a fixed NUMS point disables EC paths automatically, with no miner or social coordination.","A malicious attacker won't trigger it; the flag transaction can be censored or reorged out.","Wuille (Jun 2026); current proposal; Antoine Riard on reorgs"],
@@ -458,7 +449,7 @@ const sub=a=>`<ul class="v">${a.map(n=>`<li class="${n.on?"on":""}"><span class=
 const grp=n=>(n.g||[]).map(g=>`<div class="gq"><a href="#d${g.d}">${g.d} · ${g.q}</a></div>${sub(g.k)}`).join("");
 const tree=(t,k)=>`<div class="dt" style="--c:${c(k)}"><div class="dthd"><h3>Decision tree: ${t.t}</h3><p>Green marks the current proposal. ${t.x}</p></div><a class="dq" href="#d${t.d}">${t.d} · ${t.q}</a><div class="br">${t.k.map(n=>`<div class="col ${n.on?"on":""}"><span class="nd">${n.t}${n.n?`<small>${n.n}</small>`:""}</span>${grp(n)}</div>`).join("")}</div></div>`;
 const fxcell=(n,j)=>{const es=E.filter(e=>e[0]==n&&e[1]==j);return es.length?`<ul class="ef">${es.map(fxl).join("")}</ul>`:`<span class="none">No knock-on effects</span>`;};
-document.getElementById("decs").innerHTML=Object.keys(L).map(k=>`<section class="layer" id="L-${k}"><h2 class="lh" style="--c:${c(k)}"><i></i>${L[k].n}</h2><p class="lint">${L[k].i}</p>${(T[k]||[]).map(t=>tree(t,k)).join("")}${D.map((d,i)=>{if(d.l!==k)return"";const n=i+1,inc=E.filter(e=>e[2]==n);return `<article class="dec" id="d${n}"><div class="dh"><span class="num" style="--c:${c(k)}">${n}</span><h3>${d.q}</h3><span class="tag ${d.st==="picked"?"":d.st}">${SL[d.st]}</span></div><p class="why">${d.w}</p><p class="pick"><b>Current proposal:</b> ${d.p}</p><div class="scroll"><table class="stack"><thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${d.o.map((r,j)=>`<tr class="${d.on.includes(j)?"on":""}">${r.slice(0,3).map((x,m)=>`<td data-l="${H[m]}">${x}</td>`).join("")}<td data-l="${H[3]}">${fxcell(n,j)}</td></tr>`).join("")}</tbody></table></div><div class="sb"><b>Shaped by</b>${inc.length?`<ul>${inc.map(sbl).join("")}</ul>`:`<p class="none" style="margin:0">No other decision bears on this one.</p>`}</div></article>`;}).join("")}</section>`).join("");
+document.getElementById("decs").innerHTML=Object.keys(L).map(k=>`<section class="layer" id="L-${k}"><h2 class="lh" style="--c:${c(k)}"><i></i>${L[k].n}</h2><p class="lint">${L[k].i}</p>${k==="C"?document.getElementById("outfig").innerHTML:""}${(T[k]||[]).map(t=>tree(t,k)).join("")}${D.map((d,i)=>{if(d.l!==k)return"";const n=i+1,inc=E.filter(e=>e[2]==n);return `<article class="dec" id="d${n}"><div class="dh"><span class="num" style="--c:${c(k)}">${n}</span><h3>${d.q}</h3><span class="tag ${d.st==="picked"?"":d.st}">${SL[d.st]}</span></div><p class="why">${d.w}</p><p class="pick"><b>Current proposal:</b> ${d.p}</p><div class="scroll"><table class="stack"><thead><tr>${H.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${d.o.map((r,j)=>`<tr class="${d.on.includes(j)?"on":""}">${r.slice(0,3).map((x,m)=>`<td data-l="${H[m]}">${x}</td>`).join("")}<td data-l="${H[3]}">${fxcell(n,j)}</td></tr>`).join("")}</tbody></table></div><div class="sb"><b>Shaped by</b>${inc.length?`<ul>${inc.map(sbl).join("")}</ul>`:`<p class="none" style="margin:0">No other decision bears on this one.</p>`}</div></article>`;}).join("")}</section>`).join("");
 }
 </script>
 </body>
